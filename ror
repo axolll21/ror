@@ -1,0 +1,639 @@
+index.tsx
+import './index.css'
+import React from "react";
+import { render } from "react-dom";
+import { App } from "./App";
+
+render(<App />, document.getElementById("root"));
+
+App.tsx
+import React, { useEffect, useState } from 'react'
+import { WaterQualityPanel } from './components/WaterQualityPanel'
+import { FilterStatusPanel } from './components/FilterStatusPanel'
+import { SystemStatusPanel } from './components/SystemStatusPanel'
+import { AlertsPanel } from './components/AlertsPanel'
+import { DropletIcon, ActivityIcon } from 'lucide-react'
+export function App() {
+  const [lastUpdate, setLastUpdate] = useState(new Date())
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setLastUpdate(new Date())
+    }, 5000)
+    return () => clearInterval(interval)
+  }, [])
+  return (
+    <div className="w-full min-h-screen bg-gradient-to-br from-blue-50 to-cyan-50">
+      {/* Header */}
+      <header className="bg-white shadow-sm border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="bg-blue-600 p-2 rounded-lg">
+                <DropletIcon className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-gray-900">
+                  Smart Rain Water Harvesting
+                </h1>
+                <p className="text-sm text-gray-600">IoT Monitoring System</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 text-sm text-gray-600">
+              <ActivityIcon className="w-4 h-4 text-green-600" />
+              <span>Live</span>
+              <span className="text-gray-400">•</span>
+              <span>Updated {lastUpdate.toLocaleTimeString()}</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+          <div className="lg:col-span-2">
+            <WaterQualityPanel />
+          </div>
+          <div>
+            <SystemStatusPanel />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <FilterStatusPanel />
+          <AlertsPanel />
+        </div>
+      </main>
+    </div>
+  )
+}
+
+AppRouter.tsx
+import React from "react";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { App } from "./App";
+
+export function AppRouter() {
+  return (
+    <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<App />} />
+        </Routes>
+    </BrowserRouter>
+  );
+}
+tailwind.config.js
+export default {}
+index.css
+/* PLEASE NOTE: THESE TAILWIND IMPORTS SHOULD NEVER BE DELETED */
+@import 'tailwindcss/base';
+@import 'tailwindcss/components';
+@import 'tailwindcss/utilities';
+/* DO NOT DELETE THESE TAILWIND IMPORTS, OTHERWISE THE STYLING WILL NOT RENDER AT ALL */
+components/WaterQualityPanel.tsx
+import React, { useEffect, useState } from 'react'
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Legend,
+} from 'recharts'
+import { DropletIcon, ThermometerIcon, ActivityIcon } from 'lucide-react'
+export function WaterQualityPanel() {
+  const [data, setData] = useState(generateInitialData())
+  const [currentMetrics, setCurrentMetrics] = useState({
+    ph: 7.2,
+    turbidity: 2.5,
+    tds: 145,
+    temperature: 24,
+  })
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setData((prev) => {
+        const newData = [
+          ...prev.slice(1),
+          {
+            time: new Date().toLocaleTimeString(),
+            ph: (7 + Math.random() * 0.5).toFixed(1),
+            turbidity: (2 + Math.random() * 1.5).toFixed(1),
+            tds: Math.floor(140 + Math.random() * 20),
+          },
+        ]
+        setCurrentMetrics({
+          ph: parseFloat(newData[newData.length - 1].ph),
+          turbidity: parseFloat(newData[newData.length - 1].turbidity),
+          tds: newData[newData.length - 1].tds,
+          temperature: 23 + Math.random() * 2,
+        })
+        return newData
+      })
+    }, 5000)
+    return () => clearInterval(interval)
+  }, [])
+  return (
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+      <div className="flex items-center gap-2 mb-6">
+        <DropletIcon className="w-5 h-5 text-blue-600" />
+        <h2 className="text-xl font-semibold text-gray-900">
+          Water Quality Monitoring
+        </h2>
+      </div>
+      {/* Metrics Grid */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <MetricCard
+          label="pH Level"
+          value={currentMetrics.ph.toFixed(1)}
+          unit=""
+          status={getPhStatus(currentMetrics.ph)}
+          icon={<ActivityIcon className="w-4 h-4" />}
+        />
+        <MetricCard
+          label="Turbidity"
+          value={currentMetrics.turbidity.toFixed(1)}
+          unit="NTU"
+          status={getTurbidityStatus(currentMetrics.turbidity)}
+          icon={<DropletIcon className="w-4 h-4" />}
+        />
+        <MetricCard
+          label="TDS"
+          value={currentMetrics.tds}
+          unit="ppm"
+          status={getTdsStatus(currentMetrics.tds)}
+          icon={<ActivityIcon className="w-4 h-4" />}
+        />
+        <MetricCard
+          label="Temperature"
+          value={currentMetrics.temperature.toFixed(1)}
+          unit="°C"
+          status="normal"
+          icon={<ThermometerIcon className="w-4 h-4" />}
+        />
+      </div>
+      {/* Chart */}
+      <div className="h-64">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+            <XAxis
+              dataKey="time"
+              stroke="#9ca3af"
+              style={{
+                fontSize: '12px',
+              }}
+            />
+            <YAxis
+              stroke="#9ca3af"
+              style={{
+                fontSize: '12px',
+              }}
+            />
+            <Tooltip
+              contentStyle={{
+                backgroundColor: 'white',
+                border: '1px solid #e5e7eb',
+                borderRadius: '8px',
+                boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)',
+              }}
+            />
+            <Legend />
+            <Line
+              type="monotone"
+              dataKey="ph"
+              stroke="#3b82f6"
+              strokeWidth={2}
+              dot={false}
+              name="pH"
+            />
+            <Line
+              type="monotone"
+              dataKey="turbidity"
+              stroke="#10b981"
+              strokeWidth={2}
+              dot={false}
+              name="Turbidity (NTU)"
+            />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  )
+}
+function MetricCard({ label, value, unit, status, icon }: any) {
+  const statusColors = {
+    normal: 'bg-green-100 text-green-800',
+    warning: 'bg-yellow-100 text-yellow-800',
+    critical: 'bg-red-100 text-red-800',
+  }
+  return (
+    <div className="bg-gray-50 rounded-lg p-4">
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-sm text-gray-600">{label}</span>
+        <span
+          className={`${statusColors[status as keyof typeof statusColors]} p-1 rounded`}
+        >
+          {icon}
+        </span>
+      </div>
+      <div className="flex items-baseline gap-1">
+        <span className="text-2xl font-bold text-gray-900">{value}</span>
+        <span className="text-sm text-gray-600">{unit}</span>
+      </div>
+    </div>
+  )
+}
+function generateInitialData() {
+  return Array.from(
+    {
+      length: 10,
+    },
+    (_, i) => ({
+      time: new Date(Date.now() - (9 - i) * 5000).toLocaleTimeString(),
+      ph: (7 + Math.random() * 0.5).toFixed(1),
+      turbidity: (2 + Math.random() * 1.5).toFixed(1),
+      tds: Math.floor(140 + Math.random() * 20),
+    }),
+  )
+}
+function getPhStatus(ph: number) {
+  if (ph >= 6.5 && ph <= 8.5) return 'normal'
+  if (ph >= 6 && ph <= 9) return 'warning'
+  return 'critical'
+}
+function getTurbidityStatus(turbidity: number) {
+  if (turbidity < 5) return 'normal'
+  if (turbidity < 10) return 'warning'
+  return 'critical'
+}
+function getTdsStatus(tds: number) {
+  if (tds < 300) return 'normal'
+  if (tds < 500) return 'warning'
+  return 'critical'
+}
+
+components/FilterStatusPanel.tsx
+import React from 'react'
+import {
+  FilterIcon,
+  AlertCircleIcon,
+  CheckCircleIcon,
+  ClockIcon,
+} from 'lucide-react'
+export function FilterStatusPanel() {
+  const filters = [
+    {
+      id: 1,
+      name: 'Pre-Filter (Sediment)',
+      status: 'good',
+      lifespan: 85,
+      lastChanged: '15 days ago',
+      nextChange: '75 days',
+    },
+    {
+      id: 2,
+      name: 'Carbon Filter',
+      status: 'good',
+      lifespan: 72,
+      lastChanged: '28 days ago',
+      nextChange: '62 days',
+    },
+    {
+      id: 3,
+      name: 'UV Filter',
+      status: 'warning',
+      lifespan: 45,
+      lastChanged: '55 days ago',
+      nextChange: '35 days',
+    },
+    {
+      id: 4,
+      name: 'Fine Mesh Filter',
+      status: 'critical',
+      lifespan: 15,
+      lastChanged: '85 days ago',
+      nextChange: '15 days',
+    },
+  ]
+  return (
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+      <div className="flex items-center gap-2 mb-6">
+        <FilterIcon className="w-5 h-5 text-blue-600" />
+        <h2 className="text-xl font-semibold text-gray-900">Filter Status</h2>
+      </div>
+      <div className="space-y-4">
+        {filters.map((filter) => (
+          <FilterCard key={filter.id} filter={filter} />
+        ))}
+      </div>
+    </div>
+  )
+}
+function FilterCard({ filter }: any) {
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'good':
+        return 'text-green-600 bg-green-100'
+      case 'warning':
+        return 'text-yellow-600 bg-yellow-100'
+      case 'critical':
+        return 'text-red-600 bg-red-100'
+      default:
+        return 'text-gray-600 bg-gray-100'
+    }
+  }
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'good':
+        return <CheckCircleIcon className="w-4 h-4" />
+      case 'warning':
+        return <ClockIcon className="w-4 h-4" />
+      case 'critical':
+        return <AlertCircleIcon className="w-4 h-4" />
+      default:
+        return null
+    }
+  }
+  const getProgressColor = (lifespan: number) => {
+    if (lifespan > 60) return 'bg-green-600'
+    if (lifespan > 30) return 'bg-yellow-600'
+    return 'bg-red-600'
+  }
+  return (
+    <div className="border border-gray-200 rounded-lg p-4 hover:border-blue-300 transition-colors">
+      <div className="flex items-start justify-between mb-3">
+        <div>
+          <h3 className="font-semibold text-gray-900">{filter.name}</h3>
+          <p className="text-sm text-gray-600 mt-1">
+            Last changed: {filter.lastChanged}
+          </p>
+        </div>
+        <span
+          className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(filter.status)}`}
+        >
+          {getStatusIcon(filter.status)}
+          {filter.status.charAt(0).toUpperCase() + filter.status.slice(1)}
+        </span>
+      </div>
+      {/* Progress Bar */}
+      <div className="mb-2">
+        <div className="flex items-center justify-between text-sm mb-1">
+          <span className="text-gray-600">Lifespan Remaining</span>
+          <span className="font-semibold text-gray-900">
+            {filter.lifespan}%
+          </span>
+        </div>
+        <div className="w-full bg-gray-200 rounded-full h-2">
+          <div
+            className={`h-2 rounded-full transition-all ${getProgressColor(filter.lifespan)}`}
+            style={{
+              width: `${filter.lifespan}%`,
+            }}
+          />
+        </div>
+      </div>
+      <p className="text-xs text-gray-500">
+        Next change in: {filter.nextChange}
+      </p>
+    </div>
+  )
+}
+
+components/SystemStatusPanel.tsx
+import React, { useEffect, useState } from 'react'
+import { DatabaseIcon, PowerIcon, Gauge } from 'lucide-react'
+export function SystemStatusPanel() {
+  const [tankLevel, setTankLevel] = useState(68)
+  const [flowRate, setFlowRate] = useState(12.5)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setTankLevel((prev) =>
+        Math.max(0, Math.min(100, prev + (Math.random() - 0.5) * 2)),
+      )
+      setFlowRate((prev) => Math.max(0, prev + (Math.random() - 0.5) * 0.5))
+    }, 5000)
+    return () => clearInterval(interval)
+  }, [])
+  return (
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+      <div className="flex items-center gap-2 mb-6">
+        <DatabaseIcon className="w-5 h-5 text-blue-600" />
+        <h2 className="text-xl font-semibold text-gray-900">System Status</h2>
+      </div>
+      {/* Tank Level */}
+      <div className="mb-6">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-sm font-medium text-gray-700">Tank Level</span>
+          <span className="text-2xl font-bold text-blue-600">
+            {tankLevel.toFixed(0)}%
+          </span>
+        </div>
+        <div className="relative w-full bg-gray-200 rounded-full h-4">
+          <div
+            className="absolute top-0 left-0 h-4 bg-gradient-to-r from-blue-500 to-blue-600 rounded-full transition-all duration-500"
+            style={{
+              width: `${tankLevel}%`,
+            }}
+          />
+        </div>
+        <p className="text-xs text-gray-500 mt-1">
+          Capacity: 5000L • Current: {((5000 * tankLevel) / 100).toFixed(0)}L
+        </p>
+      </div>
+      {/* Flow Rate */}
+      <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-lg p-4 mb-6">
+        <div className="flex items-center gap-2 mb-2">
+          <Gauge className="w-4 h-4 text-blue-600" />
+          <span className="text-sm font-medium text-gray-700">Flow Rate</span>
+        </div>
+        <div className="flex items-baseline gap-1">
+          <span className="text-3xl font-bold text-gray-900">
+            {flowRate.toFixed(1)}
+          </span>
+          <span className="text-sm text-gray-600">L/min</span>
+        </div>
+      </div>
+      {/* Pump Status */}
+      <div className="space-y-3">
+        <StatusItem
+          label="Main Pump"
+          status="active"
+          icon={<PowerIcon className="w-4 h-4" />}
+        />
+        <StatusItem
+          label="Backup Pump"
+          status="standby"
+          icon={<PowerIcon className="w-4 h-4" />}
+        />
+        <StatusItem
+          label="Distribution Valve"
+          status="active"
+          icon={<PowerIcon className="w-4 h-4" />}
+        />
+      </div>
+      {/* Quick Stats */}
+      <div className="grid grid-cols-2 gap-3 mt-6 pt-6 border-t border-gray-200">
+        <div className="text-center">
+          <p className="text-2xl font-bold text-gray-900">2.4k</p>
+          <p className="text-xs text-gray-600">Liters Today</p>
+        </div>
+        <div className="text-center">
+          <p className="text-2xl font-bold text-gray-900">98.5%</p>
+          <p className="text-xs text-gray-600">System Uptime</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+function StatusItem({ label, status, icon }: any) {
+  const statusConfig = {
+    active: {
+      bg: 'bg-green-100',
+      text: 'text-green-800',
+      dot: 'bg-green-600',
+    },
+    standby: {
+      bg: 'bg-gray-100',
+      text: 'text-gray-800',
+      dot: 'bg-gray-400',
+    },
+    offline: {
+      bg: 'bg-red-100',
+      text: 'text-red-800',
+      dot: 'bg-red-600',
+    },
+  }
+  const config = statusConfig[status as keyof typeof statusConfig]
+  return (
+    <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+      <div className="flex items-center gap-2">
+        <span className={`${config.bg} ${config.text} p-1.5 rounded`}>
+          {icon}
+        </span>
+        <span className="text-sm font-medium text-gray-900">{label}</span>
+      </div>
+      <div className="flex items-center gap-2">
+        <span className={`w-2 h-2 rounded-full ${config.dot} animate-pulse`} />
+        <span className={`text-xs font-medium ${config.text}`}>
+          {status.charAt(0).toUpperCase() + status.slice(1)}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+components/AlertsPanel.tsx
+import React from 'react'
+import {
+  BellIcon,
+  AlertTriangleIcon,
+  InfoIcon,
+  CheckCircleIcon,
+} from 'lucide-react'
+export function AlertsPanel() {
+  const alerts = [
+    {
+      id: 1,
+      type: 'warning',
+      title: 'Filter Replacement Due',
+      message: 'Fine Mesh Filter needs replacement in 15 days',
+      time: '2 hours ago',
+    },
+    {
+      id: 2,
+      type: 'info',
+      title: 'Maintenance Scheduled',
+      message: 'Routine system check scheduled for tomorrow at 10:00 AM',
+      time: '5 hours ago',
+    },
+    {
+      id: 3,
+      type: 'success',
+      title: 'System Update Complete',
+      message: 'IoT sensors firmware updated successfully',
+      time: '1 day ago',
+    },
+    {
+      id: 4,
+      type: 'info',
+      title: 'Water Quality Normal',
+      message: 'All water quality parameters within acceptable range',
+      time: '2 days ago',
+    },
+  ]
+  return (
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-2">
+          <BellIcon className="w-5 h-5 text-blue-600" />
+          <h2 className="text-xl font-semibold text-gray-900">
+            Alerts & Notifications
+          </h2>
+        </div>
+        <span className="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-1 rounded-full">
+          {alerts.filter((a) => a.type === 'warning').length} Active
+        </span>
+      </div>
+      <div className="space-y-3">
+        {alerts.map((alert) => (
+          <AlertCard key={alert.id} alert={alert} />
+        ))}
+      </div>
+    </div>
+  )
+}
+function AlertCard({ alert }: any) {
+  const getAlertConfig = (type: string) => {
+    switch (type) {
+      case 'warning':
+        return {
+          bg: 'bg-yellow-50',
+          border: 'border-yellow-200',
+          icon: <AlertTriangleIcon className="w-5 h-5 text-yellow-600" />,
+          iconBg: 'bg-yellow-100',
+        }
+      case 'info':
+        return {
+          bg: 'bg-blue-50',
+          border: 'border-blue-200',
+          icon: <InfoIcon className="w-5 h-5 text-blue-600" />,
+          iconBg: 'bg-blue-100',
+        }
+      case 'success':
+        return {
+          bg: 'bg-green-50',
+          border: 'border-green-200',
+          icon: <CheckCircleIcon className="w-5 h-5 text-green-600" />,
+          iconBg: 'bg-green-100',
+        }
+      default:
+        return {
+          bg: 'bg-gray-50',
+          border: 'border-gray-200',
+          icon: <InfoIcon className="w-5 h-5 text-gray-600" />,
+          iconBg: 'bg-gray-100',
+        }
+    }
+  }
+  const config = getAlertConfig(alert.type)
+  return (
+    <div
+      className={`${config.bg} border ${config.border} rounded-lg p-4 hover:shadow-sm transition-shadow`}
+    >
+      <div className="flex gap-3">
+        <div className={`${config.iconBg} p-2 rounded-lg h-fit`}>
+          {config.icon}
+        </div>
+        <div className="flex-1 min-w-0">
+          <h3 className="font-semibold text-gray-900 mb-1">{alert.title}</h3>
+          <p className="text-sm text-gray-600 mb-2">{alert.message}</p>
+          <span className="text-xs text-gray-500">{alert.time}</span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+Write to Axel Antenor
